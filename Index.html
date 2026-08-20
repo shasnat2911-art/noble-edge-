@@ -1,0 +1,1001 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Noble Edge — Motion Graphics & AI Creative Studio</title>
+    <meta name="description" content="Premium Motion Graphics, Creative Technology, and AI-driven Visual Experiences.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        'ne-black': '#090909',
+                        'ne-dark': '#101010',
+                        'ne-green': '#00C27A',
+                        'ne-green-l': '#00E59B',
+                        'ne-white': '#FFFFFF',
+                        'ne-gray': '#BFBFBF',
+                    },
+                    fontFamily: { 'space': ['"Space Grotesk"', 'sans-serif'] }
+                }
+            }
+        }
+    </script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+    <script src="https://unpkg.com/lenis@1.1.13/dist/lenis.min.js"></script>
+    <style>
+        :root {
+            --ne-black: #090909;
+            --ne-dark: #101010;
+            --ne-green: #00C27A;
+            --ne-green-l: #00E59B;
+            --ne-white: #FFFFFF;
+            --ne-gray: #BFBFBF;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        html { scroll-behavior: auto; }
+        body {
+            background: var(--ne-black);
+            color: var(--ne-white);
+            font-family: 'Space Grotesk', sans-serif;
+            overflow-x: hidden;
+            cursor: none;
+        }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+        #noise-overlay {
+            position: fixed; inset: 0; z-index: 9998; pointer-events: none;
+            opacity: 0.035; mix-blend-mode: overlay;
+        }
+
+        #loader {
+            position: fixed; inset: 0; z-index: 10000;
+            background: var(--ne-black);
+            display: flex; flex-direction: column;
+            align-items: center; justify-content: center;
+            gap: 2.5rem;
+        }
+        .loader-hex { width: 80px; height: 80px; }
+        .loader-hex polygon {
+            fill: none; stroke: var(--ne-green);
+            stroke-width: 0.8; stroke-linecap: round; stroke-linejoin: round;
+            stroke-dasharray: 280; stroke-dashoffset: 280;
+        }
+        .loader-hex text {
+            fill: var(--ne-white); font-size: 18px; font-weight: 700;
+            font-family: 'Space Grotesk', sans-serif; opacity: 0;
+        }
+        .loader-brand {
+            font-size: 0.75rem; letter-spacing: 0.35em; text-transform: uppercase;
+            color: var(--ne-gray); opacity: 0;
+        }
+        .loader-bar-track {
+            width: 200px; height: 1px; background: rgba(255,255,255,0.08);
+            border-radius: 1px; overflow: hidden;
+        }
+        .loader-bar-fill { width: 0%; height: 100%; background: var(--ne-green); border-radius: 1px; }
+
+        #cursor-dot {
+            position: fixed; top: 0; left: 0; z-index: 9999;
+            width: 6px; height: 6px; border-radius: 50%;
+            background: var(--ne-green); pointer-events: none;
+            transform: translate(-50%, -50%);
+            transition: width 0.3s cubic-bezier(0.25,1,0.5,1),
+                        height 0.3s cubic-bezier(0.25,1,0.5,1),
+                        background 0.3s ease;
+        }
+        #cursor-ring {
+            position: fixed; top: 0; left: 0; z-index: 9998;
+            width: 40px; height: 40px; border-radius: 50%;
+            border: 1px solid rgba(0,194,122,0.4); pointer-events: none;
+            transform: translate(-50%, -50%);
+            transition: width 0.4s cubic-bezier(0.25,1,0.5,1),
+                        height 0.4s cubic-bezier(0.25,1,0.5,1),
+                        border-color 0.3s ease, opacity 0.3s ease;
+        }
+        .cursor-hover #cursor-dot { width: 12px; height: 12px; background: var(--ne-green-l); }
+        .cursor-hover #cursor-ring { width: 60px; height: 60px; border-color: rgba(0,229,155,0.6); }
+        .cursor-video #cursor-dot { width: 0px; height: 0px; opacity: 0; }
+        .cursor-video #cursor-ring { width: 80px; height: 80px; border-color: rgba(0,229,155,0.8); background: rgba(0,194,122,0.06); }
+
+        @media (pointer: coarse) {
+            #cursor-dot, #cursor-ring { display: none !important; }
+            body { cursor: auto; }
+        }
+
+        #navbar {
+            position: fixed; top: 0; left: 0; right: 0; z-index: 1000;
+            padding: 1.5rem 3rem;
+            display: flex; align-items: center; justify-content: space-between;
+            transition: padding 0.5s cubic-bezier(0.25,1,0.5,1), background 0.5s ease, backdrop-filter 0.5s ease;
+        }
+        #navbar.scrolled {
+            padding: 1rem 3rem;
+            background: rgba(9,9,9,0.7);
+            backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+            border-bottom: 1px solid rgba(255,255,255,0.04);
+        }
+        .nav-link {
+            position: relative; color: var(--ne-gray);
+            font-size: 0.8rem; letter-spacing: 0.08em; text-transform: uppercase;
+            text-decoration: none; padding: 0.25rem 0; transition: color 0.3s ease;
+        }
+        .nav-link::after {
+            content: ''; position: absolute; bottom: 0; left: 0;
+            width: 0; height: 1px; background: var(--ne-green);
+            transition: width 0.4s cubic-bezier(0.25,1,0.5,1);
+        }
+        .nav-link:hover, .nav-link.active { color: var(--ne-white); }
+        .nav-link:hover::after, .nav-link.active::after { width: 100%; }
+
+        #hero {
+            position: relative; height: 100vh; overflow: hidden;
+            display: flex; align-items: center; justify-content: center;
+        }
+        #hero-canvas { position: absolute; inset: 0; z-index: 0; width: 100%; height: 100%; }
+        .hero-glow {
+            position: fixed; width: 900px; height: 900px; border-radius: 50%;
+            pointer-events: none; z-index: 1;
+            background: radial-gradient(circle, rgba(0,194,122,0.1) 0%, rgba(0,194,122,0.04) 30%, rgba(0,194,122,0.01) 55%, transparent 75%);
+            transform: translate(-50%, -50%);
+            left: -9999px; top: -9999px; will-change: left, top;
+        }
+        .hero-content {
+            position: relative; z-index: 2; text-align: center;
+            max-width: 1000px; padding: 0 2rem; pointer-events: none;
+        }
+        .hero-word { display: inline-block; overflow: hidden; vertical-align: bottom; }
+        .hero-word-inner { display: inline-block; transform: translateY(110%); }
+        .hero-sub { opacity: 0; transform: translateY(20px); }
+        .hero-cta { opacity: 0; transform: translateY(20px); pointer-events: auto; }
+
+        .mag-btn {
+            position: relative; display: inline-flex; align-items: center; gap: 0.75rem;
+            padding: 1rem 2.5rem; border: 1px solid rgba(0,194,122,0.3);
+            border-radius: 100px; background: transparent; color: var(--ne-white);
+            font-family: 'Space Grotesk', sans-serif; font-size: 0.85rem;
+            letter-spacing: 0.1em; text-transform: uppercase;
+            text-decoration: none; cursor: none; overflow: hidden;
+            transition: border-color 0.4s ease, background 0.4s ease;
+        }
+        .mag-btn::before {
+            content: ''; position: absolute; inset: 0;
+            background: linear-gradient(135deg, rgba(0,194,122,0.1), rgba(0,229,155,0.05));
+            opacity: 0; transition: opacity 0.4s ease;
+        }
+        .mag-btn:hover { border-color: rgba(0,194,122,0.6); }
+        .mag-btn:hover::before { opacity: 1; }
+        .mag-btn-arrow { display: inline-block; transition: transform 0.4s cubic-bezier(0.25,1,0.5,1); }
+        .mag-btn:hover .mag-btn-arrow { transform: translateX(4px); }
+
+        .horizontal-wrap { overflow: hidden; }
+        .horizontal-track { display: flex; gap: 3rem; padding: 2rem 4rem 4rem; will-change: transform; }
+        .project-card {
+            flex-shrink: 0; width: 70vw; max-width: 900px; min-height: 65vh;
+            position: relative; border-radius: 16px; overflow: hidden;
+            background: var(--ne-dark); cursor: none;
+            transition: transform 0.6s cubic-bezier(0.25,1,0.5,1), box-shadow 0.6s ease;
+        }
+        .project-card:hover {
+            transform: translateY(-8px);
+            box-shadow: 0 30px 80px rgba(0,194,122,0.08), 0 0 0 1px rgba(0,194,122,0.15);
+        }
+        .project-card-img {
+            width: 100%; height: 55%; object-fit: cover;
+            transition: transform 0.8s cubic-bezier(0.25,1,0.5,1), filter 0.6s ease;
+            filter: brightness(0.85) saturate(0.9);
+        }
+        .project-card:hover .project-card-img { transform: scale(1.04); filter: brightness(0.95) saturate(1); }
+        .project-card-info { padding: 2rem 2.5rem; }
+        .project-card-line {
+            width: 40px; height: 1px; background: var(--ne-green); margin-bottom: 1.25rem;
+            transition: width 0.5s cubic-bezier(0.25,1,0.5,1);
+        }
+        .project-card:hover .project-card-line { width: 80px; }
+        .project-card-glow {
+            position: absolute; top: -50%; left: -50%; width: 200%; height: 200%;
+            background: radial-gradient(circle at var(--mx, 50%) var(--my, 50%), rgba(0,194,122,0.06) 0%, transparent 50%);
+            pointer-events: none; opacity: 0; transition: opacity 0.5s ease;
+        }
+        .project-card:hover .project-card-glow { opacity: 1; }
+
+        #project-modal {
+            position: fixed; inset: 0; z-index: 5000;
+            background: rgba(9,9,9,0.95); backdrop-filter: blur(30px); -webkit-backdrop-filter: blur(30px);
+            opacity: 0; visibility: hidden; transition: opacity 0.5s ease, visibility 0.5s ease;
+            overflow-y: auto;
+        }
+        #project-modal.open { opacity: 1; visibility: visible; }
+        .modal-inner {
+            transform: translateY(40px); opacity: 0;
+            transition: transform 0.7s cubic-bezier(0.25,1,0.5,1) 0.1s, opacity 0.5s ease 0.1s;
+        }
+        #project-modal.open .modal-inner { transform: translateY(0); opacity: 1; }
+        .modal-close {
+            position: fixed; top: 2rem; right: 2rem; z-index: 5001;
+            width: 48px; height: 48px; border-radius: 50%;
+            border: 1px solid rgba(255,255,255,0.1); background: rgba(9,9,9,0.6);
+            color: var(--ne-white); font-size: 1.25rem; cursor: none;
+            display: flex; align-items: center; justify-content: center;
+            transition: border-color 0.3s ease, background 0.3s ease;
+        }
+        .modal-close:hover { border-color: rgba(0,194,122,0.4); background: rgba(0,194,122,0.08); }
+        .modal-tag {
+            display: inline-block; padding: 0.3rem 0.8rem;
+            border: 1px solid rgba(255,255,255,0.08); border-radius: 100px;
+            font-size: 0.7rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ne-gray);
+        }
+        .modal-process-step { position: relative; padding-left: 2rem; }
+        .modal-process-step::before {
+            content: ''; position: absolute; left: 0; top: 0.55em;
+            width: 6px; height: 6px; border-radius: 50%; background: var(--ne-green);
+        }
+        .modal-process-step::after {
+            content: ''; position: absolute; left: 2.5px; top: 1.2em;
+            width: 1px; height: calc(100% - 0.4em); background: rgba(0,194,122,0.15);
+        }
+        .modal-process-step:last-child::after { display: none; }
+
+        .about-role { display: inline-block; overflow: hidden; position: relative; }
+        .about-role-inner { display: inline-block; transition: transform 0.8s cubic-bezier(0.25,1,0.5,1); }
+        .about-role-next {
+            position: absolute; top: 0; left: 0; transform: translateY(100%);
+            transition: transform 0.8s cubic-bezier(0.25,1,0.5,1);
+        }
+        .about-role.active .about-role-inner { transform: translateY(-100%); }
+        .about-role.active .about-role-next { transform: translateY(0); }
+        .stat-num { font-variant-numeric: tabular-nums; }
+        .tool-pill {
+            display: inline-flex; align-items: center; gap: 0.5rem;
+            padding: 0.5rem 1rem; border: 1px solid rgba(255,255,255,0.06);
+            border-radius: 100px; font-size: 0.75rem; color: var(--ne-gray);
+            transition: border-color 0.3s ease, color 0.3s ease, background 0.3s ease;
+        }
+        .tool-pill:hover { border-color: rgba(0,194,122,0.25); color: var(--ne-white); background: rgba(0,194,122,0.05); }
+
+        #skills-canvas { display: block; }
+
+        .service-card {
+            position: relative; padding: 2.5rem; background: rgba(255,255,255,0.02);
+            border: 1px solid rgba(255,255,255,0.05); border-radius: 20px; overflow: hidden;
+            transition: border-color 0.5s ease, background 0.5s ease, transform 0.5s cubic-bezier(0.25,1,0.5,1);
+        }
+        .service-card::before {
+            content: ''; position: absolute; top: -100px; right: -100px;
+            width: 250px; height: 250px; border-radius: 50%;
+            background: radial-gradient(circle, rgba(0,194,122,0.08), transparent 70%);
+            opacity: 0; transition: opacity 0.5s ease; pointer-events: none;
+        }
+        .service-card:hover { border-color: rgba(0,194,122,0.15); background: rgba(0,194,122,0.02); transform: translateY(-4px); }
+        .service-card:hover::before { opacity: 1; }
+        .service-icon {
+            width: 48px; height: 48px; border-radius: 12px;
+            background: rgba(0,194,122,0.06); border: 1px solid rgba(0,194,122,0.1);
+            display: flex; align-items: center; justify-content: center;
+            margin-bottom: 1.5rem; transition: background 0.4s ease, border-color 0.4s ease;
+        }
+        .service-card:hover .service-icon { background: rgba(0,194,122,0.1); border-color: rgba(0,194,122,0.2); }
+
+        .contact-input {
+            width: 100%; padding: 1rem 0; background: transparent;
+            border: none; border-bottom: 1px solid rgba(255,255,255,0.08);
+            color: var(--ne-white); font-family: 'Space Grotesk', sans-serif;
+            font-size: 0.95rem; outline: none; transition: border-color 0.4s ease;
+        }
+        .contact-input::placeholder { color: rgba(191,191,191,0.4); }
+        .contact-input:focus { border-color: rgba(0,194,122,0.4); }
+        textarea.contact-input { resize: none; min-height: 100px; }
+
+        .section-label { font-size: 0.7rem; letter-spacing: 0.3em; text-transform: uppercase; color: var(--ne-green); }
+        .footer-glow {
+            position: absolute; bottom: 0; left: 50%; transform: translateX(-50%);
+            width: 400px; height: 200px;
+            background: radial-gradient(ellipse, rgba(0,194,122,0.04), transparent 70%);
+            pointer-events: none;
+        }
+
+        @media (max-width: 768px) {
+            #navbar { padding: 1rem 1.5rem; }
+            #navbar.scrolled { padding: 0.75rem 1.5rem; }
+            .nav-links { display: none; }
+            .horizontal-track { gap: 1.5rem; padding: 1.5rem; }
+            .project-card { width: 85vw; min-height: 55vh; }
+            .project-card-info { padding: 1.5rem; }
+            .hero-content h1 { font-size: 2.5rem !important; }
+            .contact-huge { font-size: 2.5rem !important; }
+            .service-card { padding: 1.5rem; }
+            .hero-glow { width: 500px; height: 500px; }
+            #skills { height: auto !important; min-height: 80vh !important; }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after {
+                animation-duration: 0.01ms !important;
+                transition-duration: 0.01ms !important;
+            }
+        }
+    </style>
+</head>
+<body class="bg-ne-black text-ne-white font-space no-scrollbar">
+
+    <div id="noise-overlay"></div>
+
+    <div id="loader">
+        <svg class="loader-hex" viewBox="0 0 100 100">
+            <polygon points="50,5 93,27.5 93,72.5 50,95 7,72.5 7,27.5"/>
+            <text x="50" y="56" text-anchor="middle" dominant-baseline="middle" class="loader-hex-text">NE</text>
+        </svg>
+        <div class="loader-brand">Noble Edge</div>
+        <div class="loader-bar-track"><div class="loader-bar-fill" id="loader-fill"></div></div>
+    </div>
+
+    <div id="cursor-dot"></div>
+    <div id="cursor-ring"></div>
+    <div class="hero-glow" id="hero-glow"></div>
+
+    <nav id="navbar">
+        <a href="#hero" class="flex items-center gap-2 text-ne-white" style="text-decoration:none">
+            <svg width="28" height="28" viewBox="0 0 100 100" fill="none">
+                <polygon points="50,5 93,27.5 93,72.5 50,95 7,72.5 7,27.5" stroke="#00C27A" stroke-width="2"/>
+                <text x="50" y="56" text-anchor="middle" dominant-baseline="middle" fill="#FFFFFF" font-size="22" font-weight="700" font-family="Space Grotesk">NE</text>
+            </svg>
+            <span class="text-sm font-semibold tracking-widest uppercase hidden sm:inline">Noble Edge</span>
+        </a>
+        <div class="nav-links flex items-center gap-8">
+            <a href="#work" class="nav-link" data-section="work">Work</a>
+            <a href="#about" class="nav-link" data-section="about">About</a>
+            <a href="#services" class="nav-link" data-section="services">Services</a>
+            <a href="#contact" class="nav-link" data-section="contact">Contact</a>
+        </div>
+        <a href="#contact" class="mag-btn text-xs py-2 px-5 hidden sm:inline-flex" style="text-decoration:none">
+            Start a Project <span class="mag-btn-arrow">&rarr;</span>
+        </a>
+    </nav>
+
+    <main>
+        <section id="hero">
+            <canvas id="hero-canvas"></canvas>
+            <div class="hero-content">
+                <h1 class="text-5xl sm:text-6xl md:text-7xl lg:text-8xl font-bold leading-[0.95] tracking-tight mb-6">
+                    <span class="hero-word"><span class="hero-word-inner">Crafting</span></span>
+                    <span class="hero-word"><span class="hero-word-inner">Motion</span></span><br>
+                    <span class="hero-word"><span class="hero-word-inner">That</span></span>
+                    <span class="hero-word"><span class="hero-word-inner">Moves</span></span>
+                    <span class="hero-word" style="color:var(--ne-green)"><span class="hero-word-inner">Minds.</span></span>
+                </h1>
+                <p class="hero-sub text-ne-gray text-base sm:text-lg max-w-xl mx-auto mb-10 leading-relaxed">
+                    Premium Motion Graphics, Creative Technology,<br class="hidden sm:block"> and AI-driven Visual Experiences.
+                </p>
+                <div class="hero-cta">
+                    <a href="#work" class="mag-btn" style="text-decoration:none">Explore Projects <span class="mag-btn-arrow">&rarr;</span></a>
+                </div>
+            </div>
+            <div class="absolute bottom-8 left-1/2 -translate-x-1/2 z-10 flex flex-col items-center gap-2 opacity-0" id="scroll-hint">
+                <span class="text-xs tracking-[0.25em] uppercase text-ne-gray">Scroll</span>
+                <div class="w-px h-8 bg-gradient-to-b from-ne-green/60 to-transparent animate-pulse"></div>
+            </div>
+        </section>
+
+        <section id="work" class="relative">
+            <div class="px-6 sm:px-12 md:px-16 pt-32 pb-8">
+                <span class="section-label">Featured Work</span>
+                <h2 class="text-4xl sm:text-5xl md:text-6xl font-bold mt-3 tracking-tight" id="work-title" style="opacity:0;transform:translateY(60px)">Selected Projects</h2>
+            </div>
+            <div class="horizontal-wrap"><div class="horizontal-track" id="horizontal-track"></div></div>
+        </section>
+
+        <section id="about" class="relative px-6 sm:px-12 md:px-16 py-32 sm:py-40">
+            <div class="max-w-5xl mx-auto">
+                <span class="section-label about-reveal">Who We Are</span>
+                <div class="mt-8 mb-16">
+                    <h2 class="text-4xl sm:text-5xl md:text-7xl font-bold tracking-tight leading-[1.05]">
+                        <span class="about-reveal block">Motion Designer.</span>
+                        <span class="about-reveal block mt-2">
+                            <span class="about-role" data-role="0">
+                                <span class="about-role-inner">Creative Technologist.</span>
+                                <span class="about-role-next">AI Innovator.</span>
+                            </span>
+                        </span>
+                        <span class="about-reveal block mt-2">
+                            <span class="about-role" data-role="1">
+                                <span class="about-role-inner">Problem Solver.</span>
+                                <span class="about-role-next">Visual Storyteller.</span>
+                            </span>
+                        </span>
+                    </h2>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-16 about-reveal">
+                    <div>
+                        <p class="text-ne-gray leading-relaxed text-base sm:text-lg mb-6">Noble Edge is a premium creative studio at the intersection of motion design, creative technology, and artificial intelligence. We craft visual experiences that resonate with precision and purpose.</p>
+                        <p class="text-ne-gray leading-relaxed text-base sm:text-lg">Rooted in excellence and guided by ethical values, we transform complex ideas into compelling visual narratives that move audiences and elevate brands.</p>
+                    </div>
+                    <div class="grid grid-cols-2 gap-8">
+                        <div><div class="stat-num text-4xl sm:text-5xl font-bold text-ne-green" data-target="5">0</div><div class="text-ne-gray text-sm mt-1">Years of Excellence</div></div>
+                        <div><div class="stat-num text-4xl sm:text-5xl font-bold text-ne-green" data-target="50">0</div><div class="text-ne-gray text-sm mt-1">Projects Delivered</div></div>
+                        <div><div class="stat-num text-4xl sm:text-5xl font-bold text-ne-green" data-target="30">0</div><div class="text-ne-gray text-sm mt-1">Happy Clients</div></div>
+                        <div><div class="stat-num text-4xl sm:text-5xl font-bold text-ne-green" data-target="8">0</div><div class="text-ne-gray text-sm mt-1">Tools Mastered</div></div>
+                    </div>
+                </div>
+                <div class="mt-16 about-reveal">
+                    <div class="text-xs tracking-[0.2em] uppercase text-ne-gray mb-4">Tools &amp; Expertise</div>
+                    <div class="flex flex-wrap gap-2">
+                        <span class="tool-pill">After Effects</span><span class="tool-pill">Premiere Pro</span>
+                        <span class="tool-pill">Blender</span><span class="tool-pill">Cinema 4D</span>
+                        <span class="tool-pill">Photoshop</span><span class="tool-pill">Illustrator</span>
+                        <span class="tool-pill">Figma</span><span class="tool-pill">AI Workflows</span>
+                        <span class="tool-pill">Three.js</span><span class="tool-pill">DaVinci Resolve</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="skills" class="relative overflow-hidden" style="padding:8rem 0">
+            <div class="px-6 sm:px-12 md:px-16 mb-4 relative z-10">
+                <span class="section-label skills-reveal">Capabilities</span>
+                <h2 class="text-4xl sm:text-5xl font-bold mt-3 tracking-tight skills-reveal">Neural Skill Map</h2>
+            </div>
+            <div class="relative" style="height:70vh;min-height:500px;max-height:700px">
+                <canvas id="skills-canvas"></canvas>
+            </div>
+        </section>
+
+        <section id="services" class="relative px-6 sm:px-12 md:px-16 py-32 sm:py-40">
+            <div class="max-w-6xl mx-auto">
+                <span class="section-label services-reveal">What We Do</span>
+                <h2 class="text-4xl sm:text-5xl md:text-6xl font-bold mt-3 mb-16 tracking-tight services-reveal">Services</h2>
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5" id="services-grid"></div>
+            </div>
+        </section>
+
+        <section id="contact" class="relative px-6 sm:px-12 md:px-16 py-32 sm:py-40 overflow-hidden">
+            <div class="max-w-4xl mx-auto text-center">
+                <span class="section-label contact-reveal">Get in Touch</span>
+                <h2 class="contact-huge text-5xl sm:text-6xl md:text-8xl font-bold mt-6 mb-4 tracking-tight contact-reveal" style="line-height:1">
+                    Let's Create<br>Something <span class="text-ne-green">Extraordinary</span>
+                </h2>
+                <p class="text-ne-gray text-base sm:text-lg max-w-lg mx-auto mb-16 contact-reveal">Have a project in mind? We'd love to hear about it. Reach out and let's explore what's possible.</p>
+                <form class="max-w-lg mx-auto space-y-8 contact-reveal" id="contact-form" onsubmit="return false;">
+                    <div><input type="text" class="contact-input" placeholder="Your Name" required></div>
+                    <div><input type="email" class="contact-input" placeholder="Email Address" required></div>
+                    <div><input type="text" class="contact-input" placeholder="Project Type (e.g. Brand Film, Motion Identity)"></div>
+                    <div><textarea class="contact-input" placeholder="Tell us about your project..." rows="3"></textarea></div>
+                    <div class="pt-4">
+                        <button type="submit" class="mag-btn w-full justify-center" id="submit-btn">Send Message <span class="mag-btn-arrow">&rarr;</span></button>
+                    </div>
+                    <div id="form-msg" class="text-sm text-ne-green opacity-0 transition-opacity duration-500"></div>
+                </form>
+            </div>
+        </section>
+    </main>
+
+    <footer class="relative border-t border-white/[0.04] px-6 sm:px-12 md:px-16 py-12">
+        <div class="footer-glow"></div>
+        <div class="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-6 relative z-10">
+            <div class="flex items-center gap-3">
+                <svg width="24" height="24" viewBox="0 0 100 100" fill="none">
+                    <polygon points="50,5 93,27.5 93,72.5 50,95 7,72.5 7,27.5" stroke="#00C27A" stroke-width="2.5"/>
+                    <text x="50" y="56" text-anchor="middle" dominant-baseline="middle" fill="#FFFFFF" font-size="20" font-weight="700" font-family="Space Grotesk">NE</text>
+                </svg>
+                <span class="text-sm text-ne-gray">&copy; 2024 Noble Edge. All rights reserved.</span>
+            </div>
+            <div class="flex items-center gap-6">
+                <a href="#" class="text-ne-gray hover:text-ne-green transition-colors duration-300" aria-label="Instagram"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="20" rx="5"/><circle cx="12" cy="12" r="5"/><circle cx="17.5" cy="6.5" r="1.5" fill="currentColor" stroke="none"/></svg></a>
+                <a href="#" class="text-ne-gray hover:text-ne-green transition-colors duration-300" aria-label="Behance"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h7a3.5 3.5 0 1 0 0-7H3v14h8a3.5 3.5 0 1 0 0-7"/><path d="M18 7h.01M21 12a3 3 0 0 1-3 3 3 3 0 0 1-3-3V9a3 3 0 0 1 3-3 3 3 0 0 1 3 3v3z"/></svg></a>
+                <a href="#" class="text-ne-gray hover:text-ne-green transition-colors duration-300" aria-label="LinkedIn"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-4 0v7h-4v-7a6 6 0 0 1 6-6z"/><rect x="2" y="9" width="4" height="12"/><circle cx="4" cy="4" r="2"/></svg></a>
+                <a href="#" class="text-ne-gray hover:text-ne-green transition-colors duration-300" aria-label="Twitter/X"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4l16 16M20 4L4 20"/></svg></a>
+            </div>
+        </div>
+    </footer>
+
+    <div id="project-modal" role="dialog" aria-modal="true" aria-label="Project details">
+        <button class="modal-close" id="modal-close" aria-label="Close">&#10005;</button>
+        <div class="modal-inner px-6 sm:px-12 md:px-16 pt-24 pb-16 max-w-5xl mx-auto"><div id="modal-content"></div></div>
+    </div>
+
+    <script>
+    const projects = [
+        { title: "Ethereal Horizons", category: "Brand Film", year: "2024", description: "A cinematic brand film for a leading technology company, exploring the intersection of human creativity and artificial intelligence through sweeping visual metaphors and precise motion choreography.", role: "Creative Direction, Motion Design, AI Integration", software: "After Effects, Cinema 4D, Runway ML, Premiere Pro", process: ["Concept & Storyboarding", "3D Asset Creation", "AI-Generated Textures", "Motion Design & Animation", "Color Grading & Final Edit"], image: "https://picsum.photos/seed/ethereal77/1200/800" },
+        { title: "Pulse", category: "Product Launch", year: "2024", description: "Dynamic product launch animation for a premium audio brand. High-energy motion design with synchronized visual rhythms that amplify the product's sonic identity.", role: "Motion Designer, 3D Artist", software: "After Effects, Blender, Octane Render", process: ["Product Modeling", "Material Development", "Animation & Timing", "Particle Systems", "Compositing & Delivery"], image: "https://picsum.photos/seed/pulse99/1200/800" },
+        { title: "Sacred Geometry", category: "Art Film", year: "2023", description: "An exploration of Islamic geometric patterns reimagined through modern motion graphics and generative art techniques. A meditative journey through mathematical beauty.", role: "Creative Direction, Motion Design", software: "After Effects, Processing, Houdini", process: ["Pattern Research & Analysis", "Algorithm Design", "Generative Art Coding", "Animation & Easing Design", "Sound Design Integration"], image: "https://picsum.photos/seed/sacred44/1200/800" },
+        { title: "Neural Drift", category: "AI Visualization", year: "2023", description: "Real-time AI neural network visualization for a machine learning conference. Data-driven motion design at scale, transforming complex architectures into visual poetry.", role: "Technical Direction, Creative Technology", software: "Three.js, GLSL Shaders, TouchDesigner, After Effects", process: ["Data Architecture Mapping", "Custom Shader Development", "Real-time Engine Setup", "Performance Optimization", "Live Installation & Testing"], image: "https://picsum.photos/seed/neural42/1200/800" },
+        { title: "Meridian", category: "Brand Identity", year: "2024", description: "Complete motion identity system for a luxury wellness brand. From logo animation principles to a full visual language that embodies serenity and sophistication.", role: "Brand Designer, Motion Designer", software: "After Effects, Illustrator, Figma, Premiere Pro", process: ["Brand Strategy Workshop", "Logo & Mark Design", "Motion Principles Definition", "Template System Creation", "Guidelines & Delivery"], image: "https://picsum.photos/seed/meridian88/1200/800" }
+    ];
+
+    const services = [
+        { title: "Motion Graphics", desc: "Cinematic animations that bring brands to life through purposeful movement and visual storytelling.", icon: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#00C27A" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="5,3 19,12 5,21"/></svg>' },
+        { title: "Video Editing", desc: "Precision editing with masterful pacing, rhythm, and narrative flow that holds attention frame by frame.", icon: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#00C27A" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="20" rx="2.18"/><line x1="7" y1="2" x2="7" y2="22"/><line x1="17" y1="2" x2="17" y2="22"/><line x1="2" y1="12" x2="22" y2="12"/><line x1="2" y1="7" x2="7" y2="7"/><line x1="2" y1="17" x2="7" y2="17"/><line x1="17" y1="17" x2="22" y2="17"/><line x1="17" y1="7" x2="22" y2="7"/></svg>' },
+        { title: "Creative Direction", desc: "Strategic vision that guides every frame from initial concept through to final delivery.", icon: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#00C27A" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polygon points="16.24,7.76 14.12,14.12 7.76,16.24 9.88,9.88"/></svg>' },
+        { title: "AI Workflow Integration", desc: "Leveraging artificial intelligence to accelerate creativity without compromising quality or craft.", icon: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#00C27A" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>' },
+        { title: "Brand Visual Systems", desc: "Cohesive motion identities that make brands instantly recognizable across every touchpoint.", icon: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#00C27A" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/><path d="M9 21V9"/></svg>' }
+    ];
+
+    const skillNodes = [
+        { name: "After Effects", rx: 0.18, ry: 0.3, s: 1.2 },
+        { name: "Premiere Pro", rx: 0.38, ry: 0.2, s: 1.0 },
+        { name: "Blender", rx: 0.62, ry: 0.32, s: 1.1 },
+        { name: "Cinema 4D", rx: 0.82, ry: 0.22, s: 0.9 },
+        { name: "Photoshop", rx: 0.14, ry: 0.6, s: 1.0 },
+        { name: "Illustrator", rx: 0.34, ry: 0.72, s: 0.9 },
+        { name: "Figma", rx: 0.54, ry: 0.65, s: 0.8 },
+        { name: "AI Workflows", rx: 0.76, ry: 0.55, s: 1.3 },
+        { name: "Three.js", rx: 0.3, ry: 0.45, s: 0.75 },
+        { name: "GLSL", rx: 0.7, ry: 0.78, s: 0.7 },
+        { name: "TouchDesigner", rx: 0.88, ry: 0.65, s: 0.8 },
+        { name: "DaVinci", rx: 0.5, ry: 0.88, s: 0.85 },
+        { name: "Motion Design", rx: 0.5, ry: 0.45, s: 1.4 },
+        { name: "Storytelling", rx: 0.22, ry: 0.85, s: 0.85 },
+    ];
+
+    /* Noise */
+    (function() {
+        const c = document.createElement('canvas'); c.width = 200; c.height = 200;
+        const ctx = c.getContext('2d'); const id = ctx.createImageData(200, 200);
+        for (let i = 0; i < id.data.length; i += 4) { const v = Math.random()*255; id.data[i]=v; id.data[i+1]=v; id.data[i+2]=v; id.data[i+3]=12; }
+        ctx.putImageData(id, 0, 0);
+        document.getElementById('noise-overlay').style.backgroundImage = `url(${c.toDataURL()})`;
+    })();
+
+    /* Loader */
+    const loaderTl = gsap.timeline({ onComplete: () => { document.getElementById('loader').style.display='none'; initSite(); }});
+    loaderTl
+        .to('.loader-hex polygon', { strokeDashoffset: 0, duration: 1.8, ease: 'power2.inOut' })
+        .to('.loader-hex-text', { opacity: 1, duration: 0.6, ease: 'power2.out' }, '-=0.5')
+        .to('.loader-brand', { opacity: 1, duration: 0.5, ease: 'power2.out' }, '-=0.3')
+        .to('#loader-fill', { width: '100%', duration: 2, ease: 'power1.inOut' }, '-=1.2')
+        .to('#loader', { scale: 1.1, opacity: 0, duration: 0.8, ease: 'power3.inOut', onComplete: () => { document.getElementById('loader').style.visibility='hidden'; }}, '+=0.3');
+
+    /* Cursor */
+    const dot = document.getElementById('cursor-dot');
+    const ring = document.getElementById('cursor-ring');
+    let mouseX = -100, mouseY = -100, dotX = -100, dotY = -100, ringX = -100, ringY = -100, prevDotX = -100, prevDotY = -100, cursorSpeed = 0;
+    document.addEventListener('mousemove', e => { mouseX = e.clientX; mouseY = e.clientY; });
+    function animateCursor() {
+        prevDotX = dotX; prevDotY = dotY;
+        dotX += (mouseX - dotX) * 0.35; dotY += (mouseY - dotY) * 0.35;
+        ringX += (mouseX - ringX) * 0.15; ringY += (mouseY - ringY) * 0.15;
+        cursorSpeed = Math.sqrt((dotX - prevDotX) ** 2 + (dotY - prevDotY) ** 2);
+        const stretch = Math.min(cursorSpeed * 0.15, 8);
+        const angle = Math.atan2(mouseY - dotY, mouseX - dotX) * (180 / Math.PI);
+        dot.style.left = dotX+'px'; dot.style.top = dotY+'px';
+        ring.style.left = ringX+'px'; ring.style.top = ringY+'px';
+        ring.style.transform = cursorSpeed > 2
+            ? `translate(-50%,-50%) rotate(${angle}deg) scaleX(${1+stretch*0.04}) scaleY(${1-stretch*0.02})`
+            : 'translate(-50%,-50%) rotate(0deg) scaleX(1) scaleY(1)';
+        requestAnimationFrame(animateCursor);
+    }
+    animateCursor();
+    document.addEventListener('mouseover', e => {
+        const t = e.target.closest('a, button, .project-card, .service-card, .tool-pill, input, textarea, .mag-btn, .modal-close');
+        document.body.classList.remove('cursor-hover','cursor-video');
+        if (t) { if (t.classList.contains('project-card')) document.body.classList.add('cursor-video'); else document.body.classList.add('cursor-hover'); }
+    });
+
+    /* Page glow */
+    const glowEl = document.getElementById('hero-glow');
+    let glowX = -9999, glowY = -9999, glowTX = -9999, glowTY = -9999;
+    document.addEventListener('mousemove', e => { glowTX = e.clientX; glowTY = e.clientY; });
+    function animateGlow() { glowX+=(glowTX-glowX)*0.08; glowY+=(glowTY-glowY)*0.08; glowEl.style.left=glowX+'px'; glowEl.style.top=glowY+'px'; requestAnimationFrame(animateGlow); }
+    animateGlow();
+
+    /* Lenis */
+    let lenis;
+    function initLenis() {
+        lenis = new Lenis({ duration: 1.2, easing: t => Math.min(1, 1.001 - Math.pow(2, -10 * t)), orientation: 'vertical', gestureOrientation: 'vertical', smoothWheel: true });
+        lenis.on('scroll', ScrollTrigger.update);
+        gsap.ticker.add(time => lenis.raf(time * 1000));
+        gsap.ticker.lagSmoothing(0);
+    }
+
+    /* Hero Canvas */
+    function initHeroCanvas() {
+        const canvas = document.getElementById('hero-canvas');
+        const ctx = canvas.getContext('2d');
+        const heroSection = document.getElementById('hero');
+        let W, H, canvasMouseX = -9999, canvasMouseY = -9999, smoothMouseX = -9999, smoothMouseY = -9999;
+        const particles = [];
+        const PARTICLE_COUNT = 90, CONNECT_DIST = 160, MOUSE_RADIUS = 320, REPEL_RADIUS = 90;
+
+        function resize() {
+            const rect = heroSection.getBoundingClientRect();
+            W = canvas.width = rect.width; H = canvas.height = rect.height;
+            particles.forEach(p => { if (p.x > W) p.x = Math.random()*W; if (p.y > H) p.y = Math.random()*H; });
+        }
+        function createParticles() {
+            for (let i = 0; i < PARTICLE_COUNT; i++) {
+                particles.push({ x: Math.random()*(W||window.innerWidth), y: Math.random()*(H||window.innerHeight), vx: (Math.random()-0.5)*0.35, vy: (Math.random()-0.5)*0.35, r: Math.random()*1.6+0.4, baseAlpha: Math.random()*0.25+0.08, phase: Math.random()*Math.PI*2, pulseSpeed: 0.5+Math.random()*1.5 });
+            }
+        }
+        resize(); createParticles();
+        window.addEventListener('resize', resize);
+        heroSection.addEventListener('mousemove', e => { const r = canvas.getBoundingClientRect(); canvasMouseX = e.clientX-r.left; canvasMouseY = e.clientY-r.top; });
+        heroSection.addEventListener('mouseleave', () => { canvasMouseX = -9999; canvasMouseY = -9999; });
+
+        function draw(time) {
+            ctx.clearRect(0, 0, W, H);
+            const t = time * 0.001;
+            if (canvasMouseX > -999) { smoothMouseX += (canvasMouseX-smoothMouseX)*0.1; smoothMouseY += (canvasMouseY-smoothMouseY)*0.1; }
+            else { smoothMouseX += (-9999-smoothMouseX)*0.05; smoothMouseY += (-9999-smoothMouseY)*0.05; }
+            const mouseActive = smoothMouseX > -999;
+
+            if (mouseActive) {
+                const sg = ctx.createRadialGradient(smoothMouseX,smoothMouseY,0,smoothMouseX,smoothMouseY,MOUSE_RADIUS*1.2);
+                sg.addColorStop(0,'rgba(0,194,122,0.05)'); sg.addColorStop(0.4,'rgba(0,194,122,0.02)'); sg.addColorStop(1,'rgba(0,194,122,0)');
+                ctx.fillStyle = sg; ctx.beginPath(); ctx.arc(smoothMouseX,smoothMouseY,MOUSE_RADIUS*1.2,0,Math.PI*2); ctx.fill();
+            }
+
+            for (let i = 0; i < particles.length; i++) {
+                for (let j = i+1; j < particles.length; j++) {
+                    const dx = particles[i].x-particles[j].x, dy = particles[i].y-particles[j].y;
+                    const dist = Math.sqrt(dx*dx+dy*dy);
+                    if (dist < CONNECT_DIST) {
+                        const midX = (particles[i].x+particles[j].x)/2, midY = (particles[i].y+particles[j].y)/2;
+                        const mDist = mouseActive ? Math.sqrt((midX-smoothMouseX)**2+(midY-smoothMouseY)**2) : 9999;
+                        const mI = mouseActive ? Math.max(0, 1-mDist/MOUSE_RADIUS) : 0;
+                        const baseA = (1-dist/CONNECT_DIST)*0.045;
+                        const alpha = baseA + mI*0.2;
+                        if (mI > 0.01 || baseA > 0.005) {
+                            ctx.strokeStyle = mI > 0.01 ? `rgba(0,194,122,${alpha})` : `rgba(255,255,255,${baseA})`;
+                            ctx.lineWidth = mI > 0.01 ? 0.8+mI*0.5 : 0.4;
+                            ctx.beginPath(); ctx.moveTo(particles[i].x,particles[i].y); ctx.lineTo(particles[j].x,particles[j].y); ctx.stroke();
+                        }
+                    }
+                }
+            }
+
+            if (mouseActive) {
+                for (let i = 0; i < particles.length; i++) {
+                    const p = particles[i], dx = smoothMouseX-p.x, dy = smoothMouseY-p.y, dist = Math.sqrt(dx*dx+dy*dy);
+                    if (dist < MOUSE_RADIUS*0.7) {
+                        ctx.strokeStyle = `rgba(0,229,155,${(1-dist/(MOUSE_RADIUS*0.7))*0.15})`;
+                        ctx.lineWidth = 0.6; ctx.beginPath(); ctx.moveTo(smoothMouseX,smoothMouseY); ctx.lineTo(p.x,p.y); ctx.stroke();
+                    }
+                }
+            }
+
+            for (let i = 0; i < particles.length; i++) {
+                const p = particles[i];
+                if (mouseActive) {
+                    const dx = smoothMouseX-p.x, dy = smoothMouseY-p.y, dist = Math.sqrt(dx*dx+dy*dy);
+                    if (dist < MOUSE_RADIUS && dist > 1) {
+                        if (dist < REPEL_RADIUS) { const rs = 1-dist/REPEL_RADIUS; p.vx -= (dx/dist)*rs*0.15; p.vy -= (dy/dist)*rs*0.15; }
+                        else { const inf = Math.max(0,1-dist/MOUSE_RADIUS); p.vx += (dx/dist)*inf*0.012; p.vy += (dy/dist)*inf*0.012; }
+                    }
+                }
+                p.vx += (Math.random()-0.5)*0.015; p.vy += (Math.random()-0.5)*0.015;
+                p.x += p.vx; p.y += p.vy; p.vx *= 0.988; p.vy *= 0.988;
+                const spd = Math.sqrt(p.vx*p.vx+p.vy*p.vy);
+                if (spd > 3) { p.vx = (p.vx/spd)*3; p.vy = (p.vy/spd)*3; }
+                const m = 30;
+                if (p.x < -m) p.x = W+m; if (p.x > W+m) p.x = -m; if (p.y < -m) p.y = H+m; if (p.y > H+m) p.y = -m;
+
+                const mDist = mouseActive ? Math.sqrt((p.x-smoothMouseX)**2+(p.y-smoothMouseY)**2) : 9999;
+                const mI = mouseActive ? Math.max(0,1-mDist/MOUSE_RADIUS) : 0;
+                const pulse = 1+Math.sin(t*p.pulseSpeed+p.phase)*0.15;
+
+                if (mI > 0.15) {
+                    const gs2 = (15+mI*25)*pulse;
+                    const gg = ctx.createRadialGradient(p.x,p.y,0,p.x,p.y,gs2);
+                    gg.addColorStop(0,`rgba(0,194,122,${mI*0.18})`); gg.addColorStop(0.5,`rgba(0,194,122,${mI*0.05})`); gg.addColorStop(1,'rgba(0,194,122,0)');
+                    ctx.fillStyle = gg; ctx.beginPath(); ctx.arc(p.x,p.y,gs2,0,Math.PI*2); ctx.fill();
+                }
+
+                const radius = Math.max(0.5,(p.r+mI*2.5)*pulse);
+                const alpha = Math.min(1,p.baseAlpha+mI*0.7+Math.sin(t*p.pulseSpeed+p.phase)*0.03);
+                if (mI > 0.05) {
+                    const r2 = Math.round(0+(255-0)*(1-mI)), g2 = Math.round(229-(229-191)*(1-mI)), b2 = Math.round(155-(155-191)*(1-mI));
+                    ctx.fillStyle = `rgba(${r2},${g2},${b2},${alpha})`;
+                } else { ctx.fillStyle = `rgba(191,191,191,${alpha})`; }
+                ctx.beginPath(); ctx.arc(p.x,p.y,radius,0,Math.PI*2); ctx.fill();
+            }
+
+            if (mouseActive) {
+                ctx.strokeStyle = 'rgba(0,194,122,0.08)'; ctx.lineWidth = 0.5;
+                ctx.beginPath(); ctx.arc(smoothMouseX,smoothMouseY,REPEL_RADIUS,0,Math.PI*2); ctx.stroke();
+                ctx.strokeStyle = 'rgba(0,194,122,0.03)';
+                ctx.beginPath(); ctx.arc(smoothMouseX,smoothMouseY,MOUSE_RADIUS,0,Math.PI*2); ctx.stroke();
+            }
+            requestAnimationFrame(draw);
+        }
+        requestAnimationFrame(draw);
+    }
+
+    /* Hero Animations */
+    function initHeroAnimations() {
+        gsap.to('.hero-word-inner', { y: 0, duration: 1.2, ease: 'power4.out', stagger: 0.08, delay: 0.2 });
+        gsap.to('.hero-sub', { opacity: 1, y: 0, duration: 1, ease: 'power3.out', delay: 1.2 });
+        gsap.to('.hero-cta', { opacity: 1, y: 0, duration: 1, ease: 'power3.out', delay: 1.5 });
+        gsap.to('#scroll-hint', { opacity: 1, duration: 1, ease: 'power2.out', delay: 2 });
+        const hc = document.querySelector('.hero-content');
+        document.addEventListener('mousemove', e => {
+            const x = (e.clientX/window.innerWidth-0.5)*2, y = (e.clientY/window.innerHeight-0.5)*2;
+            gsap.to(hc, { x: x*8, y: y*5, duration: 1.5, ease: 'power2.out' });
+        });
+    }
+
+    /* Projects */
+    function buildProjects() {
+        const track = document.getElementById('horizontal-track');
+        projects.forEach((p, i) => {
+            const card = document.createElement('div'); card.className = 'project-card'; card.setAttribute('data-index', i);
+            card.innerHTML = `<div class="project-card-glow"></div><img src="${p.image}" alt="${p.title}" class="project-card-img" loading="lazy"><div class="project-card-info"><div class="project-card-line"></div><div class="flex items-center gap-3 mb-3"><span class="text-xs tracking-[0.15em] uppercase text-ne-green">${p.category}</span><span class="text-xs text-ne-gray">&mdash;</span><span class="text-xs text-ne-gray">${p.year}</span></div><h3 class="text-2xl sm:text-3xl font-bold tracking-tight mb-2">${p.title}</h3><p class="text-ne-gray text-sm leading-relaxed max-w-md">${p.description.substring(0,120)}...</p></div>`;
+            card.addEventListener('mousemove', e => { const r = card.getBoundingClientRect(); card.style.setProperty('--mx',((e.clientX-r.left)/r.width*100)+'%'); card.style.setProperty('--my',((e.clientY-r.top)/r.height*100)+'%'); });
+            card.addEventListener('click', () => openModal(i));
+            track.appendChild(card);
+        });
+    }
+
+    /* Horizontal Scroll */
+    function initHorizontalScroll() {
+        if (window.innerWidth < 768) return;
+        const track = document.getElementById('horizontal-track');
+        gsap.to(track, { x: () => -(track.scrollWidth-window.innerWidth+80), ease: 'none', scrollTrigger: { trigger: '#work', pin: true, scrub: 1, end: () => '+='+(track.scrollWidth-window.innerWidth+80), invalidateOnRefresh: true }});
+    }
+
+    /* Modal */
+    function openModal(index) {
+        const p = projects[index], modal = document.getElementById('project-modal'), content = document.getElementById('modal-content');
+        content.innerHTML = `<div class="mb-6"><span class="modal-tag">${p.category}</span><span class="modal-tag ml-2">${p.year}</span></div><h2 class="text-4xl sm:text-5xl md:text-6xl font-bold tracking-tight mb-6">${p.title}</h2><div class="rounded-2xl overflow-hidden mb-10 border border-white/[0.04]"><img src="${p.image}" alt="${p.title}" class="w-full h-auto" style="max-height:50vh;object-fit:cover" loading="lazy"></div><div class="grid grid-cols-1 md:grid-cols-2 gap-12 mb-12"><div><h4 class="text-xs tracking-[0.2em] uppercase text-ne-green mb-3">Overview</h4><p class="text-ne-gray leading-relaxed">${p.description}</p></div><div><h4 class="text-xs tracking-[0.2em] uppercase text-ne-green mb-3">Role</h4><p class="text-ne-gray leading-relaxed mb-6">${p.role}</p><h4 class="text-xs tracking-[0.2em] uppercase text-ne-green mb-3">Software</h4><div class="flex flex-wrap gap-2">${p.software.split(', ').map(s=>`<span class="modal-tag">${s}</span>`).join('')}</div></div></div><div><h4 class="text-xs tracking-[0.2em] uppercase text-ne-green mb-6">Process</h4><div class="space-y-5">${p.process.map((step,i)=>`<div class="modal-process-step"><div class="flex items-start gap-4"><span class="text-ne-green/40 text-sm font-mono mt-0.5">0${i+1}</span><span class="text-ne-gray">${step}</span></div></div>`).join('')}</div></div>`;
+        modal.classList.add('open'); lenis && lenis.stop(); document.body.style.overflow = 'hidden';
+    }
+    function closeModal() { document.getElementById('project-modal').classList.remove('open'); lenis && lenis.start(); document.body.style.overflow = ''; }
+    document.getElementById('modal-close').addEventListener('click', closeModal);
+    document.getElementById('project-modal').addEventListener('click', e => { if (e.target === e.currentTarget) closeModal(); });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
+
+    /* Scroll Animations */
+    function initScrollAnimations() {
+        gsap.registerPlugin(ScrollTrigger);
+        gsap.to('#work-title', { opacity: 1, y: 0, duration: 1, ease: 'power3.out', scrollTrigger: { trigger: '#work-title', start: 'top 85%' }});
+        gsap.utils.toArray('.about-reveal').forEach((el, i) => { el.style.opacity='0'; el.style.transform='translateY(40px)'; gsap.to(el, { opacity:1, y:0, duration:1, ease:'power3.out', scrollTrigger:{ trigger:el, start:'top 85%'}, delay:i*0.08 }); });
+        document.querySelectorAll('.about-role').forEach(role => { ScrollTrigger.create({ trigger:role, start:'top 60%', end:'bottom 40%', onEnter:()=>role.classList.add('active'), onLeave:()=>role.classList.remove('active'), onEnterBack:()=>role.classList.add('active'), onLeaveBack:()=>role.classList.remove('active') }); });
+        document.querySelectorAll('.stat-num').forEach(el => { const target=parseInt(el.dataset.target); gsap.to(el, { innerText:target, duration:2, ease:'power2.out', snap:{innerText:1}, scrollTrigger:{trigger:el, start:'top 85%'}, onUpdate:function(){ el.textContent=Math.round(parseFloat(el.textContent))+'+'; }}); });
+        gsap.utils.toArray('.skills-reveal').forEach((el, i) => { el.style.opacity='0'; el.style.transform='translateY(40px)'; gsap.to(el, { opacity:1, y:0, duration:1, ease:'power3.out', scrollTrigger:{ trigger:el, start:'top 85%'}, delay:i*0.1 }); });
+        gsap.utils.toArray('.services-reveal').forEach((el, i) => { el.style.opacity='0'; el.style.transform='translateY(40px)'; gsap.to(el, { opacity:1, y:0, duration:1, ease:'power3.out', scrollTrigger:{ trigger:el, start:'top 85%'}, delay:i*0.1 }); });
+        gsap.utils.toArray('.service-card').forEach((el, i) => { el.style.opacity='0'; el.style.transform='translateY(50px)'; gsap.to(el, { opacity:1, y:0, duration:0.8, ease:'power3.out', scrollTrigger:{ trigger:el, start:'top 90%'}, delay:i*0.08 }); });
+        gsap.utils.toArray('.contact-reveal').forEach((el, i) => { el.style.opacity='0'; el.style.transform='translateY(40px)'; gsap.to(el, { opacity:1, y:0, duration:1, ease:'power3.out', scrollTrigger:{ trigger:el, start:'top 85%'}, delay:i*0.1 }); });
+        gsap.to('#scroll-hint', { opacity:0, duration:0.5, scrollTrigger:{ trigger:'#hero', start:'bottom top', toggleActions:'play none none reverse'}});
+        ['work','about','services','contact'].forEach(id => { ScrollTrigger.create({ trigger:`#${id}`, start:'top 50%', end:'bottom 50%', onEnter:()=>setActiveNav(id), onEnterBack:()=>setActiveNav(id) }); });
+        ScrollTrigger.create({ start:80, onEnter:()=>document.getElementById('navbar').classList.add('scrolled'), onLeave:()=>document.getElementById('navbar').classList.remove('scrolled'), onEnterBack:()=>document.getElementById('navbar').classList.add('scrolled'), onLeaveBack:()=>document.getElementById('navbar').classList.remove('scrolled') });
+    }
+    function setActiveNav(id) { document.querySelectorAll('.nav-link').forEach(l=>l.classList.remove('active')); const a=document.querySelector(`.nav-link[data-section="${id}"]`); if(a) a.classList.add('active'); }
+
+    /* Skills Canvas */
+    function initSkillsCanvas() {
+        const canvas = document.getElementById('skills-canvas');
+        const ctx = canvas.getContext('2d');
+        let W = 0, H = 0;
+        let sMouseX = -9999, sMouseY = -9999;
+        let hoveredNode = -1;
+        const PAD = 90;
+
+        const nodes = skillNodes.map(sn => ({
+            ...sn, x: 0, y: 0, baseX: 0, baseY: 0,
+            currentScale: 1, currentAlpha: 0.35,
+            phase: Math.random() * Math.PI * 2,
+            speed: 0.3 + Math.random() * 0.3,
+            ampX: 12 + Math.random() * 18,
+            ampY: 8 + Math.random() * 12,
+        }));
+
+        const connections = [];
+        const CONN_THRESH = 0.32;
+        for (let i = 0; i < nodes.length; i++) {
+            for (let j = i + 1; j < nodes.length; j++) {
+                const dx = nodes[i].rx - nodes[j].rx, dy = nodes[i].ry - nodes[j].ry;
+                const dist = Math.sqrt(dx * dx + dy * dy);
+                if (dist < CONN_THRESH) connections.push({ a: i, b: j, dist: dist });
+            }
+        }
+
+        function getConnectedSet(nodeIdx) {
+            const set = new Set();
+            if (nodeIdx < 0) return set;
+            set.add(nodeIdx);
+            connections.forEach(c => { if (c.a === nodeIdx) set.add(c.b); if (c.b === nodeIdx) set.add(c.a); });
+            return set;
+        }
+
+        function resize() {
+            const container = canvas.parentElement;
+            if (!container) return;
+            const rect = container.getBoundingClientRect();
+            const dpr = window.devicePixelRatio || 1;
+            W = rect.width; H = rect.height;
+            canvas.width = W * dpr; canvas.height = H * dpr;
+            canvas.style.width = W + 'px'; canvas.style.height = H + 'px';
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            const drawW = W - PAD * 2, drawH = H - PAD * 2;
+            nodes.forEach(n => { n.baseX = PAD + n.rx * drawW; n.baseY = PAD + n.ry * drawH; });
+        }
+
+        resize();
+        window.addEventListener('resize', resize);
+
+        canvas.addEventListener('mousemove', e => {
+            const rect = canvas.getBoundingClientRect();
+            sMouseX = e.clientX - rect.left; sMouseY = e.clientY - rect.top;
+        });
+        canvas.addEventListener('mouseleave', () => { sMouseX = -9999; sMouseY = -9999; });
+
+        const HOVER_RADIUS = 55;
+
+        function draw(time) {
+            if (W === 0 || H === 0) { requestAnimationFrame(draw); return; }
+            ctx.clearRect(0, 0, W, H);
+            const t = time * 0.001;
+
+            nodes.forEach(n => {
+                n.x = n.baseX + Math.sin(t * n.speed + n.phase) * n.ampX;
+                n.y = n.baseY + Math.cos(t * n.speed * 0.7 + n.phase + 1.3) * n.ampY;
+            });
+
+            hoveredNode = -1;
+            for (let i = 0; i < nodes.length; i++) {
+                const n = nodes[i], dx = sMouseX - n.x, dy = sMouseY - n.y;
+                if (Math.sqrt(dx * dx + dy * dy) < HOVER_RADIUS * n.s) { hoveredNode = i; break; }
+            }
+
+            const connectedSet = getConnectedSet(hoveredNode);
+
+            nodes.forEach((n, i) => {
+                const isHov = i === hoveredNode, isConn = connectedSet.has(i);
+                const targetScale = isHov ? 1.6 : isConn ? 1.15 : 1;
+                const targetAlpha = isHov ? 1 : isConn ? 0.75 : 0.35;
+                n.currentScale += (targetScale - n.currentScale) * 0.12;
+                n.currentAlpha += (targetAlpha - n.currentAlpha) * 0.1;
+            });
+
+            connections.forEach(c => {
+                const na = nodes[c.a], nb = nodes[c.b];
+                const isHighlighted = connectedSet.has(c.a) && connectedSet.has(c.b);
+                const proximity = 1 - c.dist / CONN_THRESH;
+                const pulse = 0.7 + Math.sin(t * 1.5 + c.a * 0.5) * 0.3;
+
+                if (isHighlighted) {
+                    ctx.strokeStyle = `rgba(0,194,122,${0.2 * pulse + 0.1})`;
+                    ctx.lineWidth = 1.2;
+                    ctx.shadowColor = 'rgba(0,194,122,0.15)'; ctx.shadowBlur = 6;
+                } else {
+                    ctx.strokeStyle = `rgba(255,255,255,${proximity * 0.06 * pulse})`;
+                    ctx.lineWidth = 0.5;
+                    ctx.shadowColor = 'transparent'; ctx.shadowBlur = 0;
+                }
+                ctx.beginPath(); ctx.moveTo(na.x, na.y); ctx.lineTo(nb.x, nb.y); ctx.stroke();
+                ctx.shadowBlur = 0;
+
+                if (isHighlighted) {
+                    const progress = ((t * 0.3 + c.a * 0.17) % 1);
+                    const dotX = na.x + (nb.x - na.x) * progress, dotY = na.y + (nb.y - na.y) * progress;
+                    const dotAlpha = Math.sin(progress * Math.PI);
+                    ctx.fillStyle = `rgba(0,229,155,${dotAlpha * 0.8})`;
+                    ctx.beginPath(); ctx.arc(dotX, dotY, 2, 0, Math.PI * 2); ctx.fill();
+                    const dg = ctx.createRadialGradient(dotX, dotY, 0, dotX, dotY, 10);
+                    dg.addColorStop(0, `rgba(0,229,155,${dotAlpha * 0.25})`); dg.addColorStop(1, 'rgba(0,229,155,0)');
+                    ctx.fillStyle = dg; ctx.beginPath(); ctx.arc(dotX, dotY, 10, 0, Math.PI * 2); ctx.fill();
+                }
+            });
+
+            nodes.forEach((n, i) => {
+                const isHov = i === hoveredNode, isConn = connectedSet.has(i);
+                const baseRadius = 5 + n.s * 5;
+                const radius = Math.max(1, baseRadius * n.currentScale);
+                const alpha = n.currentAlpha;
+
+                if (isHov || isConn) {
+                    const glowRadius = radius * (isHov ? 5 : 3);
+                    const glowAlpha = isHov ? 0.12 : 0.05;
+                    const grad = ctx.createRadialGradient(n.x, n.y, 0, n.x, n.y, glowRadius);
+                    grad.addColorStop(0, `rgba(0,194,122,${glowAlpha})`);
+                    grad.addColorStop(0.5, `rgba(0,194,122,${glowAlpha * 0.3})`);
+                    grad.addColorStop(1, 'rgba(0,194,122,0)');
+                    ctx.fillStyle = grad; ctx.beginPath(); ctx.arc(n.x, n.y, glowRadius, 0, Math.PI * 2); ctx.fill();
+                }
+
+                if (isHov) {
+                    ctx.fillStyle = `rgba(0,229,155,${alpha})`;
+                    ctx.shadowColor = 'rgba(0,229,155,0.4)'; ctx.shadowBlur = 15;
+                } else if (isConn) {
+                    ctx.fillStyle = `rgba(0,194,122,${alpha})`;
+                    ctx.shadowColor = 'rgba(0,194,122,0.2)'; ctx.shadowBlur = 8;
+                } else {
+                    ctx.fillStyle = `rgba(255,255,255,${alpha})`;
+                    ctx.shadowColor = 'transparent'; ctx.shadowBlur = 0;
+                }
+                ctx.beginPath(); ctx.arc(n.x, n.y, radius, 0, Math.PI * 2); ctx.fill();
+                ctx.shadowBlur = 0;
+
+                ctx.strokeStyle = isHov ? `rgba(0,229,155,0.5)` : isConn ? `rgba(0,194,122,0.25)` : `rgba(255,255,255,0.06)`;
+                ctx.lineWidth = isHov ? 1.5 : 1;
+                ctx.beginPath(); ctx.arc(n.x, n.y, radius + 3, 0, Math.PI * 2); ctx.stroke();
+
+                if (isHov) {
+                    const pulseRadius = radius + 3 + Math.sin(t * 3) * 4 + 6;
+                    ctx.strokeStyle = `rgba(0,229,155,${0.15 + Math.sin(t * 3) * 0.08})`;
+                    ctx.lineWidth = 0.8;
+                    ctx.beginPath(); ctx.arc(n.x, n.y, pulseRadius, 0, Math.PI * 2); ctx.stroke();
+                }
+
+                const fontSize = isHov ? 13 : isConn ? 11 : 10;
+                const fontWeight = isHov ? '600' : '400';
+                ctx.fillStyle = `rgba(255,255,255,${n.currentAlpha})`;
+                ctx.font = `${fontWeight} ${fontSize}px "Space Grotesk", sans-serif`;
+                ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+                if (isHov || isConn) { ctx.shadowColor = 'rgba(0,0,0,0.8)'; ctx.shadowBlur = 4; }
+                ctx.fillText(n.name, n.x, n.y + radius + 12);
+                ctx.shadowBlur = 0;
+            });
+
+            requestAnimationFrame(draw);
+        }
+        requestAnimationFrame(draw);
+    }
+
+    /* Services */
+    function buildServices() {
+        const grid = document.getElementById('services-grid');
+        services.forEach(s => {
+            const card = document.createElement('div'); card.className = 'service-card';
+            card.innerHTML = `<div class="service-icon">${s.icon}</div><h3 class="text-lg font-semibold mb-2 tracking-tight">${s.title}</h3><p class="text-ne-gray text-sm leading-relaxed">${s.desc}</p>`;
+            grid.appendChild(card);
+        });
+    }
+
+    /* Magnetic Buttons */
+    function initMagneticButtons() {
+        document.querySelectorAll('.mag-btn').forEach(btn => {
+            btn.addEventListener('mousemove', e => { const r=btn.getBoundingClientRect(); gsap.to(btn,{x:(e.clientX-r.left-r.width/2)*0.2,y:(e.clientY-r.top-r.height/2)*0.2,duration:0.4,ease:'power2.out'}); });
+            btn.addEventListener('mouseleave', () => { gsap.to(btn,{x:0,y:0,duration:0.7,ease:'elastic.out(1, 0.4)'}); });
+        });
+    }
+
+    /* Contact */
+    function initContactForm() {
+        document.getElementById('contact-form').addEventListener('submit', e => {
+            e.preventDefault();
+            const msg = document.getElementById('form-msg');
+            msg.textContent = 'Message sent successfully. We\'ll be in touch.';
+            msg.style.opacity = '1';
+            setTimeout(() => { msg.style.opacity = '0'; }, 4000);
+            e.target.reset();
+        });
+    }
+
+    /* Nav Scroll */
+    function initNavScroll() {
+        document.querySelectorAll('a[href^="#"]').forEach(a => {
+            a.addEventListener('click', e => {
+                e.preventDefault();
+                const target = document.querySelector(a.getAttribute('href'));
+                if (target && lenis) lenis.scrollTo(target, { offset: -40 });
+            });
+        });
+    }
+
+    /* Init */
+    function initSite() {
+        initLenis();
+        initHeroCanvas();
+        initHeroAnimations();
+        buildProjects();
+        buildServices();
+        initHorizontalScroll();
+        initScrollAnimations();
+        initSkillsCanvas();
+        initMagneticButtons();
+        initContactForm();
+        initNavScroll();
+        setTimeout(() => ScrollTrigger.refresh(), 500);
+    }
+
+    let resizeTimer;
+    window.addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(() => ScrollTrigger.refresh(), 250); });
+    </script>
+</body>
+</html>
